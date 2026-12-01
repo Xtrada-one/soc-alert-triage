@@ -12,6 +12,15 @@ def markdown_report(upload: dict, incidents: list[dict], alerts: list[dict]) -> 
     out = [
         "# Laporan Insiden Keamanan",
         "",
+    ]
+    if upload.get("executive_summary"):
+        out += [
+            "## Ringkasan Eksekutif (Ringkasan dibuat AI, verifikasi dengan bukti)",
+            "",
+            upload["executive_summary"],
+            "",
+        ]
+    out += [
         f"- Sumber log: {upload['filename']} (format: {upload['format']})",
         f"- Dianalisis: {upload['uploaded_at']}  |  Laporan dibuat: {datetime.now():%Y-%m-%d %H:%M}",
         f"- Baris log: {upload['total_lines']}  |  Event terbaca: {upload['events']}  |  Baris tidak valid: {upload['invalid_lines']}",

@@ -38,6 +38,23 @@ function notice(msg, isError = false) {
 }
 const guard = (fn) => async (...a) => { try { await fn(...a); } catch (e) { notice(e.message, true); } };
 
+const THEME_KEY = "soc-theme";
+function applyTheme(theme) {
+  const dark = theme === "dark";
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  const btn = $("#themeToggle");
+  if (btn) {
+    btn.textContent = dark ? "Mode terang" : "Mode gelap";
+    btn.setAttribute("aria-pressed", String(dark));
+  }
+}
+function initTheme() {
+  let saved = null;
+  try { saved = localStorage.getItem(THEME_KEY); } catch (_e) {}
+  const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  applyTheme(saved || (prefersDark ? "dark" : "light"));
+}
+
 // ---------- ringkasan ----------
 function renderStrip(s) {
   const box = $("#strip"); box.replaceChildren();
@@ -48,6 +65,10 @@ function renderStrip(s) {
     h("span", {}, h("b", {}, s.total_alerts), "alert"),
     h("span", {}, `${u.events} event dari ${u.total_lines} baris, ${u.invalid_lines} baris tidak valid`),
     h("span", {}, `Sumber: ${u.filename}`)));
+  if (u.invalid_lines > 0) {
+    box.append(h("div", { class: "strip-warn", role: "alert" },
+      `Peringatan: ${u.invalid_lines} baris log tidak valid dilewati saat parsing.`));
+  }
   if (!s.total_alerts) { box.append(h("p", { class: "empty" }, "Tidak ada alert pada log ini.")); return; }
   const strip = h("div", { class: "strip", role: "img", "aria-label": "Proporsi alert per severity" });
   for (const sev of SEV) {
@@ -64,8 +85,8 @@ function renderTimeline(t) {
   const max = Math.max(1, ...t.points.map((p) => SEV.reduce((a, s) => a + p[s], 0)));
   const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": `Jumlah alert per ${t.bucket}` });
   const bw = Math.max(2, Math.min(28, (W - L) / n - 3));
-  const colors = { Critical: "#a4161a", High: "#c2410c", Medium: "#8a6a00", Low: "#46708a" };
-  svg.append(svgEl("line", { x1: L, x2: W, y1: H - B, y2: H - B, stroke: "#d3dae1" }));
+  const colors = { Critical: "var(--critical)", High: "var(--high)", Medium: "var(--medium)", Low: "var(--low)" };
+  svg.append(svgEl("line", { x1: L, x2: W, y1: H - B, y2: H - B, stroke: "var(--line)" }));
   svg.append(svgEl("text", { x: 0, y: T + 8 }, String(max)));
   svg.append(svgEl("text", { x: 0, y: H - B }, "0"));
   t.points.forEach((p, i) => {
@@ -104,12 +125,30 @@ function alertBox(a) {
     h("pre", {}, a.evidence.join("\n")));
 }
 
-async function explain(ip, target) {
-  target.textContent = "Meminta penjelasan dari model lokal...";
+async function explain(ip, target, btn) {
+  btn.disabled = true;
+  target.replaceChildren(h("div", {}, "Meminta penjelasan dari AI..."));
   try {
     const r = await api(`/api/explain${q()}`, jsonOpts("POST", { ip }));
-    target.textContent = r.text || "LLM tidak aktif.";
-  } catch (e) { target.textContent = e.message; }
+    target.replaceChildren(
+      h("div", {}, r.text || "LLM tidak aktif."),
+      h("div", { class: "hint", style: "margin:6px 0 0" }, "Penjelasan dibuat AI dan bisa keliru. Verifikasi dengan bukti log."));
+  } catch (e) {
+    target.replaceChildren(h("div", {}, e.message));
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function renderExecutiveSummary(text) {
+  const box = $("#execSummaryBox");
+  box.replaceChildren();
+  if (!text) { box.hidden = true; return; }
+  box.hidden = false;
+  box.append(
+    h("h2", {}, "Ringkasan eksekutif (AI)"),
+    h("p", { style: "margin:0 0 6px;white-space:pre-wrap" }, text),
+    h("p", { class: "hint", style: "margin:0" }, "Ringkasan dibuat AI, verifikasi dengan bukti."));
 }
 
 function renderIncidents(list) {
@@ -122,8 +161,11 @@ function renderIncidents(list) {
     const cell = detail.firstChild;
     cell.append(...inc.alerts.map(alertBox),
       h("h4", {}, "Rekomendasi respons"), h("ol", { class: "recs" }, ...inc.recommendations.map((r) => h("li", {}, r))));
-    if (state.cfg.llm_enabled)
-      cell.append(h("button", { type: "button", onclick: () => { ex.hidden = false; explain(inc.src_ip, ex); } }, "Jelaskan dengan LLM lokal"), ex);
+    if (state.cfg.llm_enabled) {
+      const btn = h("button", { type: "button" }, "Jelaskan dengan AI");
+      btn.addEventListener("click", () => { ex.hidden = false; explain(inc.src_ip, ex, btn); });
+      cell.append(btn, ex);
+    }
     const row = h("tr", { class: "row", tabindex: 0, "aria-expanded": "false" },
       h("td", {}, badge(inc.severity)),
       h("td", { class: "ip" }, inc.src_ip),
@@ -180,6 +222,8 @@ async function loadIncidents() { renderIncidents(await api(`/api/incidents${q()}
 async function refresh() {
   const s = await api(`/api/summary${q()}`);
   renderStrip(s); renderTimeline(s.timeline || { points: [] }); renderTop(s.top_ips || []);
+  renderExecutiveSummary(s.upload ? s.upload.executive_summary : null);
+  $("#execSummaryBtn").hidden = !(state.cfg.llm_enabled && s.upload);
   $("#mdLink").href = `/api/report.md${q()}`; $("#htmlLink").href = `/report${q()}`;
   await Promise.all([loadIncidents(), loadAlerts(), loadWhitelist()]);
 }
@@ -211,6 +255,21 @@ $("#uploadForm").addEventListener("submit", guard(async (e) => {
 $("#runScenario").addEventListener("click", guard(async () => {
   await afterAnalysis(await api("/api/analyze-scenario", jsonOpts("POST", { key: $("#scenarioSelect").value })));
 }));
+$("#themeToggle").addEventListener("click", () => {
+  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  try { localStorage.setItem(THEME_KEY, next); } catch (_e) {}
+  applyTheme(next);
+});
+$("#execSummaryBtn").addEventListener("click", guard(async () => {
+  const btn = $("#execSummaryBtn");
+  btn.disabled = true;
+  try {
+    const r = await api(`/api/executive-summary${q()}`, { method: "POST" });
+    renderExecutiveSummary(r.text || "LLM tidak aktif.");
+  } finally {
+    btn.disabled = false;
+  }
+}));
 $("#uploadSelect").addEventListener("change", guard(async (e) => { state.uploadId = e.target.value || null; notice(""); await refresh(); }));
 $("#delUpload").addEventListener("click", guard(async () => {
   if (!state.uploadId || !confirm("Hapus hasil analisis ini?")) return;
@@ -233,6 +292,7 @@ for (const t of document.querySelectorAll(".tabs [role=tab]")) t.addEventListene
 });
 
 (async function init() {
+  initTheme();
   try {
     state.cfg = await api("/api/config");
     $("#scenarioSelect").append(...state.cfg.scenarios.map((s) => h("option", { value: s.key }, s.label)));

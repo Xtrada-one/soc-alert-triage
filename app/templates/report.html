@@ -15,6 +15,10 @@
 <body>
 <p class="noprint">Tekan Ctrl+P untuk mencetak atau menyimpan sebagai PDF.</p>
 <h1>Laporan insiden keamanan</h1>
+{% if upload.executive_summary %}
+<h2>Ringkasan eksekutif (Ringkasan dibuat AI, verifikasi dengan bukti)</h2>
+<p>{{ upload.executive_summary }}</p>
+{% endif %}
 <p class="meta">Sumber: {{ upload.filename }} (format {{ upload.format }}). Dianalisis {{ upload.uploaded_at }}. Laporan dibuat {{ now }}.<br>
 Baris log {{ upload.total_lines }}, event terbaca {{ upload.events }}, baris tidak valid {{ upload.invalid_lines }}.
 Total alert {{ alerts|length }}, total insiden {{ incidents|length }}.</p>

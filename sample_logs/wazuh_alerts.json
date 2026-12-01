@@ -1,0 +1,7 @@
+{"timestamp": "2026-11-21T10:25:00.000+0700", "rule": {"level": 3, "description": "Successful sudo to ROOT executed"}, "agent": {"name": "web01"}, "data": {"srcip": "192.168.1.10"}}
+{"timestamp": "2026-11-21T10:25:15.000+0700", "rule": {"level": 7, "description": "Web server 400 error code spike", "mitre": {"id": ["T1190"]}}, "agent": {"name": "web01"}, "data": {"srcip": "198.51.100.77"}}
+{"timestamp": "2026-11-21T10:25:30.000+0700", "rule": {"level": 8, "description": "Insecure service port probed on host", "mitre": {"id": ["T1046"]}}, "agent": {"name": "web01"}, "data": {"srcip": "198.51.100.88"}}
+{"timestamp": "2026-11-21T10:25:45.000+0700", "rule": {"level": 10, "description": "Multiple web attack signatures detected", "mitre": {"id": ["T1190"]}}, "agent": {"name": "web01"}, "data": {"srcip": "203.0.113.45"}}
+{"timestamp": "2026-11-21T10:26:00.000+0700", "rule": {"level": 12, "description": "SSHD brute force trying to get access to the system", "mitre": {"id": ["T1110"]}}, "agent": {"name": "web01"}, "data": {"srcip": "203.0.113.45"}}
+{"timestamp": "2026-11-21T10:26:15.000+0700", "rule": {"level": 13, "description": "Rootcheck: possible trojaned binary detected", "mitre": {"id": ["T1014"]}}, "agent": {"name": "db01"}, "data": {}}
+{"timestamp": "2026-11-21T10:26:30.000+0700", "rule": {"level": 11, "description": "Suspicious outbound reverse shell connection attempt", "mitre": {"id": ["T1059"]}}, "agent": {"name": "app01"}, "data": {"src_ip": "198.51.100.99"}}

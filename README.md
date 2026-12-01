@@ -196,7 +196,7 @@ Isi kolom hasil aktual dan bukti dengan hasil serta screenshot dari mesin Anda s
 - Batas ukuran upload (`MAX_UPLOAD_MB`), batas panjang field yang dicocokkan regex (mencegah regex lambat), file tidak disimpan ke disk.
 - Header keamanan: CSP, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`.
 - LLM hanya menerima data terstruktur hasil deteksi, bukan isi log mentah, untuk mencegah *prompt injection* dari log.
-- Aplikasi **tidak memiliki autentikasi** karena ditujukan untuk lingkungan lab lokal; jangan diekspos ke internet.
+- Aplikasi **tidak mengaktifkan autentikasi secara default** karena ditujukan untuk lingkungan lab lokal; jangan diekspos ke internet tanpa HTTPS dan kontrol akses. Jika diperlukan, tersedia opsi HTTP Basic Auth melalui variabel lingkungan `APP_USER` dan `APP_PASSWORD` (perbandingan kredensial menggunakan `hmac.compare_digest`).
 
 **Etika.** Semua data uji sintetis atau dari lab terisolasi milik sendiri. Aplikasi hanya menganalisis log, tidak melakukan scanning atau eksploitasi.
 

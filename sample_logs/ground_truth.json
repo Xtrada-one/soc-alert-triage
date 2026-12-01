@@ -1,0 +1,59 @@
+{
+  "year": 2026,
+  "datasets": [
+    {
+      "name": "Skenario 1: SSH brute force",
+      "files": ["auth_bruteforce.log"],
+      "expected": [
+        {"ip": "203.0.113.45", "rules": ["R01", "R02"]}
+      ],
+      "benign_ips": ["192.168.1.10", "192.168.1.11", "192.168.1.12"]
+    },
+    {
+      "name": "Skenario 2: Serangan web",
+      "files": ["web_attacks.log"],
+      "expected": [
+        {"ip": "203.0.113.45", "rules": ["R03", "R04", "R05", "R07", "R08"]},
+        {"ip": "198.51.100.77", "rules": ["R04"]}
+      ],
+      "benign_ips": ["192.168.1.10", "192.168.1.11", "192.168.1.12", "36.68.14.21", "114.125.9.77", "182.1.55.3"]
+    },
+    {
+      "name": "Skenario 3: Trafik normal",
+      "files": ["normal_auth.log", "normal_web.log"],
+      "normal": true,
+      "expected": [],
+      "benign_ips": ["192.168.1.10", "192.168.1.11", "192.168.1.12", "36.68.14.21", "114.125.9.77", "182.1.55.3"]
+    },
+    {
+      "name": "Skenario 4: Korelasi lintas sumber",
+      "files": ["auth_bruteforce.log", "web_attacks.log", "suricata_scan.json"],
+      "expected": [
+        {"ip": "203.0.113.45", "rules": ["R01", "R02", "R03", "R04", "R05", "R06", "R07", "R08", "R09"]},
+        {"ip": "198.51.100.77", "rules": ["R04"]},
+        {"ip": "192.168.1.50", "rules": ["R09"]}
+      ],
+      "benign_ips": ["192.168.1.10", "192.168.1.11", "192.168.1.12", "36.68.14.21", "114.125.9.77", "182.1.55.3"]
+    },
+    {
+      "name": "Skenario 5: Log rusak",
+      "files": ["corrupted.log"],
+      "expected": [
+        {"ip": "203.0.113.9", "rules": ["R03"]}
+      ],
+      "benign_ips": ["192.168.1.10", "192.168.1.11", "192.168.1.12", "36.68.14.21", "114.125.9.77", "182.1.55.3"]
+    },
+    {
+      "name": "Skenario 6: Alert sensor Wazuh",
+      "files": ["wazuh_alerts.json"],
+      "expected": [
+        {"ip": "198.51.100.77", "rules": ["R09"]},
+        {"ip": "198.51.100.88", "rules": ["R09"]},
+        {"ip": "203.0.113.45", "rules": ["R09"]},
+        {"ip": "db01", "rules": ["R09"]},
+        {"ip": "198.51.100.99", "rules": ["R09"]}
+      ],
+      "benign_ips": ["192.168.1.10"]
+    }
+  ]
+}

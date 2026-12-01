@@ -178,11 +178,14 @@ def analyze(events: list[Event], rules: list[dict], whitelist=()) -> list[Alert]
         if len({a.rule_id for a in als}) >= 2:
             for a in als:
                 a.correlated = True
+    for a in alerts:
+        a.score = compute_score(a)
+
     if corr_rule:
         for ip, als in per_ip.items():
             ids = sorted({a.rule_id for a in als})
             if len(ids) >= corr_rule["min_rules"]:
-                alerts.append(Alert(
+                corr_alert = Alert(
                     rule_id=corr_rule["id"], rule_name=corr_rule["name"], severity=corr_rule["severity"],
                     src_ip=ip, first_seen=min(a.first_seen for a in als),
                     last_seen=max(a.last_seen for a in als), count=len(ids),
@@ -191,9 +194,10 @@ def analyze(events: list[Event], rules: list[dict], whitelist=()) -> list[Alert]
                     detail=f"{len(ids)} rule berbeda terpicu dari IP yang sama: {', '.join(ids)}",
                     evidence=[f"{a.rule_id} {a.rule_name}: {a.detail}" for a in als][:EVIDENCE_MAX],
                     source="korelasi", correlated=True,
-                ))
+                )
+                max_other = max(a.score for a in als)
+                corr_alert.score = max(compute_score(corr_alert), max_other + 1)
+                alerts.append(corr_alert)
 
-    for a in alerts:
-        a.score = compute_score(a)
     alerts.sort(key=lambda a: (-a.score, SEVERITY_ORDER[a.severity], a.first_seen))
     return alerts

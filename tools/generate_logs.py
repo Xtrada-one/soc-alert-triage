@@ -134,6 +134,85 @@ def corrupted() -> list[str]:
     return lines
 
 
+def wazuh_alerts() -> list[str]:
+    t = BASE + timedelta(minutes=25)
+    records = [
+        # Level < 5: informasi saja, harus diabaikan oleh parser Wazuh
+        {
+            "timestamp": f"{t:%Y-%m-%dT%H:%M:%S}.000+0700",
+            "rule": {"level": 3, "description": "Successful sudo to ROOT executed"},
+            "agent": {"name": "web01"},
+            "data": {"srcip": "192.168.1.10"},
+        },
+        # Level 7-9: Medium
+        {
+            "timestamp": f"{(t + timedelta(seconds=15)):%Y-%m-%dT%H:%M:%S}.000+0700",
+            "rule": {
+                "level": 7,
+                "description": "Web server 400 error code spike",
+                "mitre": {"id": ["T1190"]},
+            },
+            "agent": {"name": "web01"},
+            "data": {"srcip": ATTACKER_B},
+        },
+        {
+            "timestamp": f"{(t + timedelta(seconds=30)):%Y-%m-%dT%H:%M:%S}.000+0700",
+            "rule": {
+                "level": 8,
+                "description": "Insecure service port probed on host",
+                "mitre": {"id": ["T1046"]},
+            },
+            "agent": {"name": "web01"},
+            "data": {"srcip": "198.51.100.88"},
+        },
+        # Level 10-11: High
+        {
+            "timestamp": f"{(t + timedelta(seconds=45)):%Y-%m-%dT%H:%M:%S}.000+0700",
+            "rule": {
+                "level": 10,
+                "description": "Multiple web attack signatures detected",
+                "mitre": {"id": ["T1190"]},
+            },
+            "agent": {"name": "web01"},
+            "data": {"srcip": ATTACKER_A},
+        },
+        # Level >= 12: Critical
+        {
+            "timestamp": f"{(t + timedelta(seconds=60)):%Y-%m-%dT%H:%M:%S}.000+0700",
+            "rule": {
+                "level": 12,
+                "description": "SSHD brute force trying to get access to the system",
+                "mitre": {"id": ["T1110"]},
+            },
+            "agent": {"name": "web01"},
+            "data": {"srcip": ATTACKER_A},
+        },
+        # Tanpa srcip: harus jatuh ke agent.name ('db01')
+        {
+            "timestamp": f"{(t + timedelta(seconds=75)):%Y-%m-%dT%H:%M:%S}.000+0700",
+            "rule": {
+                "level": 13,
+                "description": "Rootcheck: possible trojaned binary detected",
+                "mitre": {"id": ["T1014"]},
+            },
+            "agent": {"name": "db01"},
+            "data": {},
+        },
+        # Level >= 12 tambahan agar memenuhi minimal 6 alert terdeteksi dan 7 baris total
+        {
+            "timestamp": f"{(t + timedelta(seconds=90)):%Y-%m-%dT%H:%M:%S}.000+0700",
+            "rule": {
+                "level": 11,
+                "description": "Suspicious outbound reverse shell connection attempt",
+                "mitre": {"id": ["T1059"]},
+            },
+            "agent": {"name": "app01"},
+            "data": {"src_ip": "198.51.100.99"},
+        },
+    ]
+    return [json.dumps(r) for r in records]
+
+
 def write(name: str, lines: list[str]) -> None:
     (OUT / name).write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"ditulis {name}: {len(lines)} baris")
@@ -147,3 +226,4 @@ if __name__ == "__main__":
     write("normal_web.log", normal_web())
     write("suricata_scan.json", suricata_scan())
     write("corrupted.log", corrupted())
+    write("wazuh_alerts.json", wazuh_alerts())

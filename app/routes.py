@@ -23,6 +23,7 @@ SCENARIOS = {
     "3": ("Skenario 3: Trafik normal (uji false positive)", ["normal_auth.log", "normal_web.log"]),
     "4": ("Skenario 4: Serangan multi-sumber (korelasi)", ["auth_bruteforce.log", "web_attacks.log", "suricata_scan.json"]),
     "5": ("Skenario 5: Log rusak", ["corrupted.log"]),
+    "6": ("Skenario 6: Alert sensor Wazuh", ["wazuh_alerts.json"]),
 }
 
 
@@ -90,8 +91,10 @@ def health():
 
 @bp.get("/api/config")
 def config():
+    provider = llm.active_provider(current_app.config)
     return jsonify({
-        "llm_enabled": current_app.config["LLM_ENABLED"],
+        "llm_enabled": provider != "none",
+        "llm_provider": provider,
         "scenarios": [{"key": k, "label": v[0]} for k, v in SCENARIOS.items()],
         "statuses": STATUSES, "severities": SEVERITIES,
     })
@@ -222,7 +225,7 @@ def report_md():
 
 @bp.post("/api/explain")
 def explain():
-    if not current_app.config["LLM_ENABLED"]:
+    if llm.active_provider(current_app.config) == "none":
         return jsonify({"enabled": False, "text": None})
     ip = str((request.get_json(silent=True) or {}).get("ip", ""))
     uid = _upload_id()
@@ -230,7 +233,33 @@ def explain():
     if not inc:
         return _err("Insiden tidak ditemukan.", 404)
     try:
-        text = llm.explain(inc, current_app.config["OLLAMA_URL"], current_app.config["OLLAMA_MODEL"])
-    except Exception as e:  # jaringan/model bermasalah: aplikasi tetap jalan tanpa LLM
-        return _err(f"LLM tidak dapat dihubungi: {type(e).__name__}", 502)
+        text = llm.explain(inc, current_app.config)
+    except llm.LLMConfigError as e:
+        return _err(str(e), 503)
+    except llm.LLMRateLimitError as e:
+        return _err(str(e), 429)
+    except Exception:  # jaringan/model bermasalah: aplikasi tetap jalan tanpa membocorkan detail
+        return _err("LLM tidak dapat dihubungi.", 502)
+    return jsonify({"enabled": True, "text": text})
+
+
+@bp.post("/api/executive-summary")
+def executive_summary():
+    if llm.active_provider(current_app.config) == "none":
+        return jsonify({"enabled": False, "text": None})
+    uid = _upload_id()
+    upload = db.get_upload(uid) if uid else None
+    if not upload:
+        return _err("Belum ada hasil analisis.", 404)
+    alerts_list = db.get_alerts(uid)
+    incidents_list = build_incidents(alerts_list)
+    try:
+        text = llm.summarize_executive(incidents_list, len(alerts_list), current_app.config)
+    except llm.LLMConfigError as e:
+        return _err(str(e), 503)
+    except llm.LLMRateLimitError as e:
+        return _err(str(e), 429)
+    except Exception:
+        return _err("LLM tidak dapat dihubungi.", 502)
+    db.set_executive_summary(uid, text)
     return jsonify({"enabled": True, "text": text})

@@ -35,6 +35,7 @@
     <span class="spacer"></span>
     <label>Coba skenario uji <select id="scenarioSelect"></select></label>
     <button id="runScenario" type="button">Jalankan skenario</button>
+    <button id="themeToggle" class="ghost" type="button" aria-pressed="false">Mode gelap</button>
   </section>
   <div id="notice" role="status" aria-live="polite" class="notice" hidden></div>
 
@@ -51,10 +52,12 @@
       <button role="tab" data-tab="alerts" aria-selected="false">Semua alert</button>
       <button role="tab" data-tab="whitelist" aria-selected="false">Whitelist IP</button>
       <span class="spacer"></span>
+      <button id="execSummaryBtn" type="button" hidden>Buat ringkasan eksekutif</button>
       <a id="mdLink" class="linkbtn" href="/api/report.md">Unduh laporan (.md)</a>
       <a id="htmlLink" class="linkbtn" href="/report" target="_blank" rel="noopener">Laporan cetak</a>
     </nav>
 
+    <section id="execSummaryBox" class="panel" hidden></section>
     <section id="tab-incidents" class="panel"></section>
 
     <section id="tab-alerts" class="panel" hidden>

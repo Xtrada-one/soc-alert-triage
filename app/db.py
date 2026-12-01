@@ -16,7 +16,8 @@ CREATE TABLE IF NOT EXISTS uploads (
     uploaded_at TEXT NOT NULL,
     total_lines INTEGER NOT NULL,
     events INTEGER NOT NULL,
-    invalid_lines INTEGER NOT NULL
+    invalid_lines INTEGER NOT NULL,
+    executive_summary TEXT
 );
 CREATE TABLE IF NOT EXISTS alerts (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -64,6 +65,9 @@ def init_app(app):
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     conn = sqlite3.connect(path)
     conn.executescript(SCHEMA)
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(uploads)").fetchall()}
+    if "executive_summary" not in cols:
+        conn.execute("ALTER TABLE uploads ADD COLUMN executive_summary TEXT")
     conn.commit()
     conn.close()
     app.teardown_appcontext(close_db)
@@ -122,6 +126,13 @@ def latest_upload_id() -> int | None:
 def delete_upload(upload_id: int) -> bool:
     db = get_db()
     cur = db.execute("DELETE FROM uploads WHERE id = ?", (upload_id,))
+    db.commit()
+    return cur.rowcount > 0
+
+
+def set_executive_summary(upload_id: int, summary_text: str) -> bool:
+    db = get_db()
+    cur = db.execute("UPDATE uploads SET executive_summary = ? WHERE id = ?", (summary_text, upload_id))
     db.commit()
     return cur.rowcount > 0
 
