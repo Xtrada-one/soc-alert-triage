@@ -113,7 +113,7 @@ def _call_ollama(prompt: str, url: str, model: str, timeout: int = 60) -> str:
         raise LLMUpstreamError("LLM tidak dapat dihubungi.") from exc
 
 
-def _call_gemini(prompt: str, api_key: str, model: str, timeout: int = 30) -> str:
+def _call_gemini(prompt: str, api_key: str, model: str, timeout: int = 60) -> str:
     if not api_key:
         raise LLMConfigError("GEMINI_API_KEY belum diatur.")
     if not model:
